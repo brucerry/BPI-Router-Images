@@ -9,9 +9,14 @@ distro=$2 #bookworm|noble
 kernel="6.18"
 device="sdmmc"
 
+if [[ $# -eq 0 ]];
+then
+	echo "missing arguments $0 board distro [kernel] [bootdevice]"
+fi
+
 source config.sh
 
-if [[ ! "$distro" =~ buster|bullseye|bookworm|trixie|focal|jammy|noble ]];
+if [[ ! "$distro" =~ buster|bullseye|bookworm|trixie|focal|jammy|noble|resolute ]];
 then
 	echo "invalid distribution '$distro'";
 	exit;
@@ -21,7 +26,7 @@ if [[ -n "$4" ]] && [[ "$4" =~ ^(sdmmc|emmc)$ ]];then device=$4;fi
 
 PACKAGE_Error=0
 PACKAGES=$(dpkg -l | awk '{print $2}')
-NEEDED_PKGS="python3 python3-requests parted qemu-user-static debootstrap binfmt-support"
+NEEDED_PKGS="python3 python3-requests parted qemu-user-binfmt debootstrap binfmt-support"
 echo "needed: $NEEDED_PKGS"
 for package in $NEEDED_PKGS; do
 	#TESTPKG=$(dpkg -l |grep "\s${package}")
@@ -253,6 +258,10 @@ if [[ ${board} != "bpi-r2pro" ]];then
 		echo "${pfx}is2g5=1" | sudo tee -a mnt/BPI-BOOT/${ubootconfigdir}/${ubootconfig}
 		if [[ "$variant" == "bpi-r4pro" ]];then pfx=""; else pfx="# "; fi
 		echo "${pfx}isr4pro=1" | sudo tee -a mnt/BPI-BOOT/${ubootconfigdir}/${ubootconfig}
+		echo "#isr4pro4e=1" | sudo tee -a mnt/BPI-BOOT/${ubootconfigdir}/${ubootconfig}
+		if [[ "$variant" == "bpi-r4pro" ]];then
+			echo "addconf=#ov-pro-cn14#ov-pro-cn15" | sudo tee -a mnt/BPI-BOOT/${ubootconfigdir}/${ubootconfig}
+		fi
 		if [[ "$variant" == "bpi-r4lite" ]];then pfx=""; else pfx="# "; fi
 		echo "${pfx}isr4lite=1" | sudo tee -a mnt/BPI-BOOT/${ubootconfigdir}/${ubootconfig}
 		echo "# mtk-2p5ge" | sudo tee -a ${targetdir}/etc/modules
