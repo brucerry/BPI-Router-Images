@@ -1,6 +1,18 @@
 #!/bin/bash
 # some parts are from here: https://github.com/openwrt/openwrt/blob/main/scripts/ubinize-image.sh
 
+usage() {
+	echo "${0} <board> [kernel]";
+	echo "board can be bpi-r3 or bpi-r4. Variants (mini/pro/lite)";
+	echo "have to be set in the sourcefiles_<board>.conf"
+}
+
+if [[ $# -eq 0 ]];then
+	echo "please specify at least board";
+	usage;
+	exit 1;
+fi
+
 board=$1
 kernel=${2:-6.18}
 
@@ -75,6 +87,7 @@ echo "uEnv.txt (loaded when 'Boot kernel from UBI' is selected in uboot-menu):"
 cat ./ubifs/uEnv.txt
 #cp ${kernelfile} ./ubifs/
 echo "use kernel from $kernelfile"
+kernelver=$(echo ${kernelfile}|sed -e 's/^.*_\(.*\).tar.gz/\1/')
 tar -xzf ${kernelfile} --strip-components=1 -C ./ubifs/ --wildcards 'BPI-BOOT/*.itb'
 ls -lh ./ubifs/
 
@@ -129,9 +142,9 @@ ubivol 3 rootfs rootfs.ubifs 1 50MiB
 peb_size=128
 min_io_size=2048
 if [[ -n "${variant}" ]];then
-	imgname=${variant}_nand.img
+	imgname=${variant}_${kernelver}_nand.img
 else
-	imgname=${board}_nand.img
+	imgname=${board}_${kernelver}_nand.img
 fi
 ubinize -vv -o ${imgname} -m ${min_io_size} -p ${peb_size}KiB ubi.conf
 if [[ $? -eq 0 ]];then
